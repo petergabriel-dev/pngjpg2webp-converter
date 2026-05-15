@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import sys
 import threading
 import tkinter as tk
 from pathlib import Path
@@ -125,7 +126,26 @@ class WebPConverterApp:
         self.convert_button.configure(state="normal" if can_convert else "disabled")
 
 
+def _run_smoke_conversion(args: list[str]) -> int:
+    if len(args) < 2:
+        print("Usage: --smoke-convert OUTPUT_DIR INPUT [INPUT ...]", file=sys.stderr)
+        return 2
+
+    output_folder = Path(args[0])
+    input_paths = [Path(arg) for arg in args[1:]]
+    results = list(convert_images(input_paths, output_folder))
+    for result in results:
+        if result.success:
+            print(f"converted {result.source_path} -> {result.output_path}")
+        else:
+            print(f"failed {result.source_path}: {result.error}", file=sys.stderr)
+    return 0 if all(result.success for result in results) else 1
+
+
 def main() -> None:
+    if len(sys.argv) > 1 and sys.argv[1] == "--smoke-convert":
+        raise SystemExit(_run_smoke_conversion(sys.argv[2:]))
+
     root = tk.Tk()
     WebPConverterApp(root)
     root.mainloop()
